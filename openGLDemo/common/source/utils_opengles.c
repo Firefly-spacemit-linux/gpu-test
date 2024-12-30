@@ -764,6 +764,14 @@ int create_window(struct Window *window, struct Display *display, int ret)
 	}
 
 	display->cursor_surface = wl_compositor_create_surface(display->compositor);
+
+#if defined(WL_OPAQUE_REGION)
+	display->cursor_region = wl_compositor_create_region(display->compositor);
+	// Add a rectangle to the region
+	wl_region_add(window->display->cursor_region, 0, 0, window->geometry.width, window->geometry.height);
+	// Set opaque area
+	wl_surface_set_opaque_region(window->surface, window->display->cursor_region);
+#endif
 }
 
 void destroy_window(struct Window *window, struct Display *display)
@@ -772,7 +780,9 @@ void destroy_window(struct Window *window, struct Display *display)
 	destroy_surface(window);
 	fini_egl(display);
 	wl_surface_destroy(display->cursor_surface);
-
+#if defined(WL_OPAQUE_REGION)
+	wl_region_destroy(display->cursor_region);
+#endif
 	if (display->cursor_theme)
 		wl_cursor_theme_destroy(display->cursor_theme);
 

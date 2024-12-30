@@ -259,6 +259,9 @@ struct Display
 	struct wl_cursor_theme *cursor_theme;
 	struct wl_cursor *default_cursor;
 	struct wl_surface *cursor_surface;
+#if defined(WL_OPAQUE_REGION)
+	struct wl_region *cursor_region;
+#endif
 	struct
 	{
 		EGLDisplay dpy;
