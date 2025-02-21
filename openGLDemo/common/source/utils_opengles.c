@@ -113,11 +113,14 @@ platform_get_egl_display(EGLenum platform, void *native_display,
 	return eglGetDisplay((EGLNativeDisplayType)native_display);
 }
 
-static inline EGLSurface
+static inline EGLSurface __attribute__((unused))
 platform_create_egl_surface(EGLDisplay dpy, EGLConfig config,
 							void *native_window,
 							const EGLint *attrib_list)
 {
+#ifdef USE_PBUFFER
+	return eglCreatePbufferSurface(dpy, config, attrib_list);
+#else
 	static PFNEGLCREATEPLATFORMWINDOWSURFACEEXTPROC
 		create_platform_window = NULL;
 
@@ -136,6 +139,7 @@ platform_create_egl_surface(EGLDisplay dpy, EGLConfig config,
 	return eglCreateWindowSurface(dpy, config,
 								  (EGLNativeWindowType)native_window,
 								  attrib_list);
+#endif
 }
 
 static inline EGLBoolean
@@ -167,7 +171,11 @@ void init_egl(struct Display *display, struct Window *window)
 	const char *extensions;
 
 	EGLint config_attribs[] = {
+#if defined(USE_PBUFFER)
+		EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+#else
 		EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+#endif
 		EGL_RED_SIZE, 8,
 		EGL_GREEN_SIZE, 8,
 		EGL_BLUE_SIZE, 8,
@@ -293,6 +301,18 @@ void init_gl(struct Window *window)
 	GLint status;
 	EGLBoolean ret;
 
+#ifdef USE_PBUFFER
+	const EGLint pbufferAttribs[] = {
+		EGL_WIDTH, window->geometry.width,
+		EGL_HEIGHT, window->geometry.height,
+		EGL_NONE
+	};
+
+	window->egl_surface = eglCreatePbufferSurface(
+		window->display->egl.dpy,
+		window->display->egl.conf,
+		pbufferAttribs);
+#else
 	window->native = wl_egl_window_create(window->surface,
 										  window->geometry.width,
 										  window->geometry.height);
@@ -300,7 +320,7 @@ void init_gl(struct Window *window)
 	window->egl_surface = platform_create_egl_surface(window->display->egl.dpy,
 													  window->display->egl.conf,
 													  window->native, NULL);
-
+#endif
 	ret = eglMakeCurrent(window->display->egl.dpy, window->egl_surface,
 						 window->egl_surface, window->display->egl.ctx);
 	assert(ret == EGL_TRUE);
@@ -1260,3 +1280,4 @@ void free_imageData(unsigned char *data)
 		stbi_image_free(data);
 	}
 }
+
