@@ -432,12 +432,14 @@ void destroy_surface(struct Window *window)
 {
 	/* Required, otherwise segfault in egl_dri2.c: dri2_make_current()
 	 * on eglReleaseThread(). */
-	eglMakeCurrent(window->display->egl.dpy, EGL_NO_SURFACE, EGL_NO_SURFACE,
-				   EGL_NO_CONTEXT);
+	eglMakeCurrent(
+		window->display->egl.dpy, EGL_NO_SURFACE, EGL_NO_SURFACE,
+		EGL_NO_CONTEXT);
 
-	platform_destroy_egl_surface(window->display->egl.dpy,
-								 window->egl_surface);
-	wl_egl_window_destroy(window->native);
+	platform_destroy_egl_surface(window->display->egl.dpy, window->egl_surface);
+
+	if (window->native)
+		wl_egl_window_destroy(window->native);
 
 	if (window->xdg_toplevel)
 		xdg_toplevel_destroy(window->xdg_toplevel);
