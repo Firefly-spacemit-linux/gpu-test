@@ -191,7 +191,11 @@ void init_egl(struct Display *display, struct Window *window)
 	if (window->opaque || window->buffer_size == 16)
 		config_attribs[9] = 0;
 	// Create EGL and obtain display connection
+#if defined(USE_PBUFFER)
+	display->egl.dpy = platform_get_egl_display(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL);
+#else
 	display->egl.dpy = platform_get_egl_display(EGL_PLATFORM_WAYLAND_KHR, display->display, NULL);
+#endif
 	assert(display->egl.dpy);
 	// Initialize EGL and configure
 	ret = eglInitialize(display->egl.dpy, &major, &minor);
@@ -400,6 +404,11 @@ void create_surface(struct Window *window)
 {
 	struct Display *display = window->display;
 
+#ifdef USE_PBUFFER
+    window->surface = NULL;
+    window->xdg_surface = NULL;
+    window->xdg_toplevel = NULL;
+#else
 	window->surface = wl_compositor_create_surface(display->compositor);
 
 	window->xdg_surface = xdg_wm_base_get_xdg_surface(display->wm_base,
@@ -426,6 +435,7 @@ void create_surface(struct Window *window)
 
 	if (!window->frame_sync)
 		eglSwapInterval(display->egl.dpy, 0);
+#endif
 }
 
 void destroy_surface(struct Window *window)
@@ -746,6 +756,12 @@ void usage(int error_code)
 
 int create_window(struct Window *window, struct Display *display, int ret)
 {
+#ifdef USE_PBUFFER
+	init_egl(display, window);
+	create_surface(window);
+	init_gl(window);
+
+#else
 
 	display->display = wl_display_connect(NULL);
 	// If the connection fails, prompt the user to set environment variables
@@ -793,6 +809,7 @@ int create_window(struct Window *window, struct Display *display, int ret)
 	wl_region_add(window->display->cursor_region, 0, 0, window->geometry.width, window->geometry.height);
 	// Set opaque area
 	wl_surface_set_opaque_region(window->surface, window->display->cursor_region);
+#endif
 #endif
 }
 
