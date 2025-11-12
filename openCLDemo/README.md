@@ -32,7 +32,7 @@ make -j
 add_definitions(-DCL_TARGET_OPENCL_VERSION=300)
 
 # 添加链接库
-set(LINK_LIBRARIES OpenCL)  //设置链接库变量，指定链接库名称
+set(LINK_LIBRARIES PVROCL)  //设置链接库变量，指定链接库名称
 
 add_executable(gpu-addDemo ${CMAKE_CURRENT_SOURCE_DIR}/add_demo.c)
 add_executable(testDemo ${CMAKE_CURRENT_SOURCE_DIR}/testDemo.c) # 创建新的可执行文件
