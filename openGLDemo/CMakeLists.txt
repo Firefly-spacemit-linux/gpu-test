@@ -34,6 +34,7 @@ add_executable(gpu-squareDemo ${CMAKE_CURRENT_SOURCE_DIR}/square_demo.c ${COMMON
 add_executable(gpu-triangleDemo ${CMAKE_CURRENT_SOURCE_DIR}/triangle_demo.c ${COMMON_SOURCE_FILES})
 add_executable(gpu-cubeTextureDemo ${CMAKE_CURRENT_SOURCE_DIR}/cube_texture_demo.c ${COMMON_SOURCE_FILES})
 add_executable(gpu-externalTextureDemo ${CMAKE_CURRENT_SOURCE_DIR}/cube_externalTexture_demo.c ${COMMON_SOURCE_FILES})
+add_executable(gpu-yuv420PitchCheck ${CMAKE_CURRENT_SOURCE_DIR}/yuv420_pitch_check.c ${COMMON_SOURCE_FILES})
 
 target_link_libraries(gpu-cubeDemo ${LINK_LIBRARIES})
 target_link_libraries(gpu-textureDemo ${LINK_LIBRARIES})
@@ -41,6 +42,7 @@ target_link_libraries(gpu-squareDemo ${LINK_LIBRARIES})
 target_link_libraries(gpu-triangleDemo ${LINK_LIBRARIES})
 target_link_libraries(gpu-cubeTextureDemo ${LINK_LIBRARIES})
 target_link_libraries(gpu-externalTextureDemo ${LINK_LIBRARIES})
+target_link_libraries(gpu-yuv420PitchCheck ${LINK_LIBRARIES})
 
 install(
 	TARGETS
@@ -50,6 +52,7 @@ install(
 	gpu-triangleDemo
 	gpu-cubeTextureDemo
 	gpu-externalTextureDemo
+	gpu-yuv420PitchCheck
 	DESTINATION "${CMAKE_INSTALL_PREFIX}/bin")
 
 file(GLOB IMAGE_FILES "data/*.png")
