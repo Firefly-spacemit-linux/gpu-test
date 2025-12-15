@@ -317,6 +317,11 @@ typedef struct
 
 extern RunningState global_state;
 
+// Render time tracking variables
+extern float render_time_limit;  // 0 means infinite rendering
+extern struct timeval render_start_time;
+extern int render_time_initialized;
+
 void log_error(const char *message);
 
 void init_egl(struct Display *display, struct Window *window);
@@ -328,6 +333,9 @@ void registry_handle_global(void *data, struct wl_registry *registry,
 void registry_handle_global_remove(void *data, struct wl_registry *registry,
 								   uint32_t name);
 void usage(int error_code);
+
+// Function to check if render time has expired
+void check_render_time_limit();
 
 int create_window(struct Window *window, struct Display *display, int ret);
 void destroy_window(struct Window *window, struct Display *display);

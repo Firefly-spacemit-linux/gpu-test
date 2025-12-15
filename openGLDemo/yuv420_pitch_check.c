@@ -500,6 +500,7 @@ void usage_yuv420(int error_code) {
                   "  -p <pitch>\tAligned pitch value (default: 4)\n"
                   "  -w <width>\tWindow width (default: 1920)\n"
                   "  -h <height>\tWindow height (default: 1080)\n"
+                  "  -t <seconds>\tRender time in seconds (0 = infinite)\n"
                   "  --help\t\tThis help text\n\n");
 
   exit(error_code);
@@ -513,7 +514,6 @@ int main(int argc, char **argv) {
   int aligned_pitch = 4; // Default aligned pitch value
   int width = 1920; // Default window width
   int height = 1080; // Default window height
-
 
   // Parse command line arguments
   for (i = 1; i < argc; i++) {
@@ -539,6 +539,9 @@ int main(int argc, char **argv) {
       window.buffer_size = 16;
     else if (strcmp("-b", argv[i]) == 0)
       window.frame_sync = 0;
+    else if (strcmp("-t", argv[i]) == 0 && i + 1 < argc)
+      // Set render time limit
+      render_time_limit = atof(argv[++i]);
     else if (strcmp("--help", argv[i]) == 0)
       usage_yuv420(EXIT_SUCCESS);
     else
@@ -616,6 +619,8 @@ int main(int argc, char **argv) {
   // Main rendering loop
   while (global_state.running && ret != -1) {
     Draw(&window, NULL, 0);
+    // Check if render time has expired
+    check_render_time_limit();
   }
 
   // Cleanup

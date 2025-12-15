@@ -740,6 +740,9 @@ int main(int argc, char **argv)
 			window.buffer_size = 16;
 		else if (strcmp("-b", argv[i]) == 0)
 			window.frame_sync = 0;
+		else if (strcmp("-t", argv[i]) == 0 && i + 1 < argc)
+			// Set render time limit
+			render_time_limit = atof(argv[++i]);
 		else if (strcmp("-h", argv[i]) == 0)
 			usage(EXIT_SUCCESS);
 		else
@@ -805,6 +808,8 @@ int main(int argc, char **argv)
 	{
 		ret = wl_display_dispatch_pending(display.display);
 		Draw(&window, NULL, 0);
+		// Check if render time has expired
+		check_render_time_limit();
 	}
 
 	if (pthread_join(buf_tid, NULL) != 0)

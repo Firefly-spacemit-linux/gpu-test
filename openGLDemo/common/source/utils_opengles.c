@@ -35,6 +35,9 @@
 #include <wayland-egl.h>
 #include <wayland-cursor.h>
 
+// For time tracking
+#include <sys/time.h>
+
 #include <stb_image.h>
 #include <utils_opengles.h>
 
@@ -42,6 +45,11 @@
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 RunningState global_state = {1}; // Set the initial value to 1, indicating that it is running
+
+// Render time tracking variables
+float render_time_limit = 0.0f;  // 0 means infinite rendering
+struct timeval render_start_time = {0, 0};
+int render_time_initialized = 0;
 
 void log_error(const char *message)
 {
@@ -190,6 +198,12 @@ void init_egl(struct Display *display, struct Window *window)
 
 	if (window->opaque || window->buffer_size == 16)
 		config_attribs[9] = 0;
+
+	// Initialize render time tracking if needed
+	if (render_time_limit > 0.0f && !render_time_initialized) {
+		gettimeofday(&render_start_time, NULL);
+		render_time_initialized = 1;
+	}
 	// Create EGL and obtain display connection
 #if defined(USE_PBUFFER)
 	display->egl.dpy = platform_get_egl_display(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL);
@@ -377,6 +391,12 @@ handle_toplevel_configure(void *data, struct xdg_toplevel *toplevel,
 		}
 		window->geometry.width = width;
 		window->geometry.height = height;
+	}
+
+	// Initialize render time tracking if needed
+	if (render_time_limit > 0.0f && !render_time_initialized) {
+		gettimeofday(&render_start_time, NULL);
+		render_time_initialized = 1;
 	}
 	else if (!window->fullscreen && !window->maximized)
 	{
@@ -749,9 +769,33 @@ void usage(int error_code)
 					"  -o\tCreate an opaque surface\n"
 					"  -s\tUse a 16 bpp EGL config\n"
 					"  -b\tDon't sync to compositor redraw (eglSwapInterval 0)\n"
+					"  -t <seconds>\tRender time in seconds (0 = infinite)\n"
 					"  -h\tThis help text\n\n");
 
 	exit(error_code);
+}
+
+// Check if render time has expired and update global_state.running accordingly
+void check_render_time_limit()
+{
+	if (render_time_limit > 0.0f) {
+		if (!render_time_initialized) {
+			gettimeofday(&render_start_time, NULL);
+			render_time_initialized = 1;
+		} else {
+			struct timeval current_time;
+			gettimeofday(&current_time, NULL);
+
+			// Calculate elapsed time in seconds
+			double elapsed_time = (current_time.tv_sec - render_start_time.tv_sec) +
+								  (current_time.tv_usec - render_start_time.tv_usec) / 1000000.0;
+
+			// If elapsed time exceeds the limit, stop rendering
+			if (elapsed_time >= render_time_limit) {
+				global_state.running = 0;
+			}
+		}
+	}
 }
 
 int create_window(struct Window *window, struct Display *display, int ret)

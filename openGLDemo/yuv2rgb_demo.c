@@ -703,8 +703,37 @@
 	 window.frame_sync = 1;
 	 window.delay = 0;
 	 window.fullscreen = 1;
- 
+
 	 window.userData = malloc(sizeof(UserData));
+
+	 // Parse command line arguments
+	 for (i = 1; i < argc; i++)
+	 {
+		 if (strcmp("-d", argv[i]) == 0 && i + 1 < argc)
+			 window.delay = atoi(argv[++i]);
+		 else if (strcmp("-f", argv[i]) == 0)
+			 // Set full screen display
+			 window.fullscreen = 1;
+		 else if (strcmp("-m", argv[i]) == 0)
+			 // Maximization mode
+			 window.maximized = 1;
+		 else if (strcmp("-o", argv[i]) == 0)
+			 // Create an opaque surface
+			 window.opaque = 1;
+		 else if (strcmp("-s", argv[i]) == 0)
+			 //  EGL configuration using 16bpp (16 bit color mode)
+			 window.buffer_size = 16;
+		 else if (strcmp("-b", argv[i]) == 0)
+			 window.frame_sync = 0;
+		 else if (strcmp("-t", argv[i]) == 0 && i + 1 < argc)
+			 // Set render time limit
+			 render_time_limit = atof(argv[++i]);
+		 else if (strcmp("-h", argv[i]) == 0)
+			 usage(EXIT_SUCCESS);
+		 else
+			 usage(EXIT_FAILURE);
+	 }
+
 	 if (create_window(&window, &display, ret) == -1)
 	 {
 		 fprintf(stderr, "create window faild!");
@@ -771,7 +800,7 @@
 	 sigemptyset(&sigint.sa_mask);
 	 sigint.sa_flags = SA_RESETHAND;
 	 sigaction(SIGINT, &sigint, NULL);
- 
+
 	 char output_file_name[20];
 	 i = 0;
 	 while (global_state.running && ret != -1)
@@ -783,6 +812,8 @@
 		 i += 1;
 		 i = i % 4;
 #endif
+		 // Check if render time has expired
+		 check_render_time_limit();
 	 }
  
 	 if (pthread_join(buf_tid, NULL) != 0)
