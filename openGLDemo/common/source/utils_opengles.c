@@ -26,6 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <pthread.h>
+#include <signal.h>
 
 #include <math.h>
 #include <assert.h>
@@ -50,6 +52,52 @@ RunningState global_state = {1}; // Set the initial value to 1, indicating that 
 float render_time_limit = 0.0f;  // 0 means infinite rendering
 struct timeval render_start_time = {0, 0};
 int render_time_initialized = 0;
+static pthread_t render_timer_thread;
+static int render_timer_thread_started = 0;
+static pthread_t render_timer_main_thread;
+
+static void *render_timer_thread_main(void *arg)
+{
+	(void)arg;
+
+	if (!render_time_initialized) {
+		gettimeofday(&render_start_time, NULL);
+		render_time_initialized = 1;
+	}
+
+	while (global_state.running && render_time_limit > 0.0f) {
+		struct timeval current_time;
+		gettimeofday(&current_time, NULL);
+
+		double elapsed_time = (current_time.tv_sec - render_start_time.tv_sec) +
+						  (current_time.tv_usec - render_start_time.tv_usec) / 1000000.0;
+
+		if (elapsed_time >= render_time_limit) {
+			global_state.running = 0;
+			exit(0); // Exit the program when render time limit is reached
+			break;
+		}
+
+		usleep(100000); // 100ms
+	}
+
+	return NULL;
+}
+
+static void start_render_timer_thread(void)
+{
+	if (render_time_limit > 0.0f && !render_timer_thread_started) {
+		render_timer_thread_started = 1;
+		render_timer_main_thread = pthread_self();
+		if (pthread_create(&render_timer_thread, NULL, render_timer_thread_main, NULL) == 0) {
+			pthread_detach(render_timer_thread);
+			fprintf(stderr, "render_timer_thread: started\n");
+		} else {
+			render_timer_thread_started = 0;
+			fprintf(stderr, "render_timer_thread: failed to start\n");
+		}
+	}
+}
 
 void log_error(const char *message)
 {
@@ -455,6 +503,8 @@ void create_surface(struct Window *window)
 
 	if (!window->frame_sync)
 		eglSwapInterval(display->egl.dpy, 0);
+
+	start_render_timer_thread();
 #endif
 }
 
@@ -598,7 +648,7 @@ static void
 keyboard_handle_keymap(void *data, struct wl_keyboard *keyboard,
 					   uint32_t format, int fd, uint32_t size)
 {
-	/* Just so we don’t leak the keymap fd */
+	/* Just so we don't leak the keymap fd */
 	close(fd);
 }
 
@@ -790,10 +840,17 @@ void check_render_time_limit()
 			double elapsed_time = (current_time.tv_sec - render_start_time.tv_sec) +
 								  (current_time.tv_usec - render_start_time.tv_usec) / 1000000.0;
 
+
+
 			// If elapsed time exceeds the limit, stop rendering
 			if (elapsed_time >= render_time_limit) {
 				global_state.running = 0;
 			}
+		}
+	} else {
+		static int once = 0;
+		if (!once) {
+			once = 1;
 		}
 	}
 }
@@ -804,6 +861,7 @@ int create_window(struct Window *window, struct Display *display, int ret)
 	init_egl(display, window);
 	create_surface(window);
 	init_gl(window);
+	start_render_timer_thread();
 
 #else
 
