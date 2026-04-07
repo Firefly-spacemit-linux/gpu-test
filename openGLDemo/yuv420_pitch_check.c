@@ -35,6 +35,7 @@ struct Buffer {
 
   void *map;
   void *map_data;
+  size_t map_size;
 
   int width;
   int height;
@@ -276,7 +277,7 @@ void Shutdown(void *data) {
   }
 
   if (userData->vao != 0) {
-    glDeleteBuffers(1, &userData->vao);
+    glDeleteVertexArrays(1, &userData->vao);
     userData->vao = 0;
   }
 
@@ -360,6 +361,7 @@ GLuint create_dma_yuv(struct Buffer *buffer, int aligned_pitch) {
     close(dma_buf_fd);
     return -1;
   }
+  buffer->map_size = alloc_data.len;
 
   // 3. Generate YUV420 data and write to buffer
   // Generate Y plane (luminance)
@@ -587,7 +589,6 @@ int main(int argc, char **argv) {
     Shutdown(&window);
     destroy_window(&window, &display);
     free(window.userData);
-    free(userData->textures);
     return -1;
   }
 
@@ -609,7 +610,6 @@ int main(int argc, char **argv) {
     Shutdown(&window);
     destroy_window(&window, &display);
     free(window.userData);
-    free(userData->textures);
     return EXIT_FAILURE;
   }
   wl_event_loop_add_fd(event_loop, wl_display_get_fd(display.display), 1,
@@ -629,13 +629,12 @@ int main(int argc, char **argv) {
   }
 
   if (buffer.map) {
-    munmap(buffer.map, 4096); // Use appropriate size
+    munmap(buffer.map, buffer.map_size);
   }
 
   Shutdown(&window);
   destroy_window(&window, &display);
   free(window.userData);
-  free(userData->textures);
 
   return 0;
 }
