@@ -70,3 +70,9 @@ install(
 	TARGETS 
 	gpu-vulkanTriangle
 	DESTINATION "${CMAKE_INSTALL_PREFIX}/bin")
+
+install(
+	FILES
+	${CMAKE_CURRENT_BINARY_DIR}/vert.spv
+	${CMAKE_CURRENT_BINARY_DIR}/frag.spv
+	DESTINATION "${CMAKE_INSTALL_PREFIX}/data")

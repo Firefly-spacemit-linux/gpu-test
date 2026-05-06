@@ -1,8 +1,10 @@
 Source: gpu-test
 Section: graphics
 Priority: optional
-Maintainer: spacemit <>
-Build-Depends: cmake, debhelper-compat (= 12), opencl-headers, img-gpu-powervr
+Maintainer: spacemit <baihui.liang@spacemit.com>
+Build-Depends:  cmake, debhelper-compat (= 12), pkg-config, opencl-headers,
+                img-gpu-powervr, libvulkan-dev, libwayland-dev, libegl1-mesa-dev,
+                libgles2-mesa-dev, libxkbcommon-dev, libgbm-dev, libdrm-dev, glslang-tools
 Standards-Version: 0.0.1
 
 Package: gpu-test

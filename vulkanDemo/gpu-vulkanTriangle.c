@@ -28,8 +28,10 @@
 // Include utils_egl header
 #include "utils_egl.h"
 
-static const char *VERT_SPV = "vert.spv";
-static const char *FRAG_SPV = "frag.spv";
+static const char *VERT_SPV_INSTALL = "/usr/data/vert.spv";
+static const char *FRAG_SPV_INSTALL = "/usr/data/frag.spv";
+static const char *VERT_SPV_LOCAL = "vert.spv";
+static const char *FRAG_SPV_LOCAL = "frag.spv";
 
 // Simple helper to read SPIR-V file
 char *read_file(const char *path, size_t *out_size) {
@@ -44,6 +46,13 @@ char *read_file(const char *path, size_t *out_size) {
     fclose(f);
     *out_size = size;
     return buf;
+}
+
+// Try to read SPV file: first from install path, then fallback to local path
+char *read_spv_file(const char *install_path, const char *local_path, size_t *out_size) {
+    char *buf = read_file(install_path, out_size);
+    if (buf) return buf;
+    return read_file(local_path, out_size);
 }
 
 // Cleanup function to properly free all allocated resources
@@ -575,8 +584,8 @@ int main(void) {
 
     // Load shaders
     size_t vsSize=0, fsSize=0;
-    char *vsCode = read_file(VERT_SPV, &vsSize);
-    char *fsCode = read_file(FRAG_SPV, &fsSize);
+    char *vsCode = read_spv_file(VERT_SPV_INSTALL, VERT_SPV_LOCAL, &vsSize);
+    char *fsCode = read_spv_file(FRAG_SPV_INSTALL, FRAG_SPV_LOCAL, &fsSize);
     if (!vsCode || !fsCode) { 
         fprintf(stderr, "Failed to load SPV\n"); 
         free(vsCode);
